@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.9c0 0-5.9 6.7-5.9 10.6a5.9 5.9 0 1 0 11.8 0C17.9 9.6 12 2.9 12 2.9Z' fill='%230b6fa4'/%3E%3Ccircle cx='12' cy='15.7' r='1.1' fill='white'/%3E%3Cpath d='M10.09 13.79a2.7 2.7 0 0 1 3.82 0' stroke='white' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3Cpath d='M8.78 12.48a4.55 4.55 0 0 1 6.44 0' stroke='white' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="icon" type="image/jpeg" href="hydrosignal-logo-droplet.jpg" />
 <title>HydroSignal — River Research, Translated. Advocacy That Follows.</title>
 <meta name="description" content="HydroSignal is a youth-led project built on a student's streamflow research: field reports that translate river data into plain language, and the advocacy that grows out of that research." />
 <link rel="canonical" href="https://hydrosignal.org/" />
@@ -72,7 +72,7 @@
   header{position:sticky;top:0;z-index:30;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
   .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0}
   .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
-  .brand-mark{width:40px;height:40px;display:grid;place-items:center;flex:none;background:transparent}
+  .brand-mark{width:40px;height:40px;display:block;flex:none;object-fit:cover;border-radius:10px}
   .brand b{font-family:"IBM Plex Serif",serif;font-size:1.25rem;letter-spacing:-.02em;line-height:1}
   .brand small{display:block;font-family:"IBM Plex Mono",monospace;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
   .nav-links{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
@@ -91,6 +91,7 @@
 
   /* Hero */
   .hero{padding:44px 0 0}
+.hero-logo{display:block;height:160px;width:auto;margin:0 auto 22px}
   .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:start}
   @media(max-width:900px){.hero-grid{grid-template-columns:1fr}}
   .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.13em;text-transform:uppercase;color:var(--teal-ink);background:var(--surface);border:1px solid var(--line);padding:7px 12px;border-radius:999px}
@@ -245,9 +246,7 @@
 <header>
   <div class="wrap nav">
     <a class="brand" href="#top" aria-label="HydroSignal home">
-      <span class="brand-mark" aria-hidden="true">
-        <svg width="38" height="38" viewBox="0 0 24 24" fill="none"><path d="M12 2.9c0 0-5.9 6.7-5.9 10.6a5.9 5.9 0 1 0 11.8 0C17.9 9.6 12 2.9 12 2.9Z" style="fill:var(--teal)"/><circle cx="12" cy="15.7" r="1.1" fill="#fff"/><path d="M10.09 13.79a2.7 2.7 0 0 1 3.82 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M8.78 12.48a4.55 4.55 0 0 1 6.44 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
-      </span>
+      <img class="brand-mark" src="hydrosignal-logo-droplet.jpg" alt="HydroSignal logo">
       <span><b>HydroSignal</b><small>River Research · Advocacy</small></span>
     </a>
     <nav class="nav-links" aria-label="Main">
@@ -268,6 +267,7 @@
   <div class="wrap hero">
     <div class="hero-grid">
       <div>
+        <img class="hero-logo" src="hydrosignal-logo-full.jpg" alt="HydroSignal — Research, Education, Impact">
         <span class="eyebrow"><span class="pulse-dot"></span> Youth-led research · Machine learning · Field-checked</span>
         <h1>The river is sending signals. <em>Someone should be listening.</em></h1>
         <p class="lede">HydroSignal starts with research — one student's work on how streams respond to storms, including a machine-learning model trained on public rainfall and gauge data — and turns it outward: field reports in plain language, and, over time, advocacy. The point is not just to describe a storm. It is to produce understanding that informs decisions and policy, and improves people's lives — not for one season, but for the long term.</p>
