@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newsletter — HydroSignal</title>
+<meta name="description" content="The HydroSignal monthly newsletter archive. Plain-language river research, storm reports, and what comes next — by Ananay Sharda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e9f3f9; --bg-2:#d7e9f3; --surface:#ffffff; --surface-2:#f1f7fb;
+    --ink:#0c2436; --ink-2:#33566b; --muted:#5d7c8f; --line:#c2d9e7;
+    --teal:#0b6fa4; --teal-ink:#084a75; --teal-bright:#17a2d8; --river:#1b87b8;
+    --signal:#0a7ca8; --signal-bg:#e1f3fa; --radius:18px;
+    --shadow:0 12px 32px rgba(8,74,117,.13);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#061824; --bg-2:#0a2133; --surface:#0d2a40; --surface-2:#11334d;
+      --ink:#e7f3fa; --ink-2:#b2cede; --muted:#7ea4ba; --line:#1e4258;
+      --teal:#38b6e8; --teal-ink:#8fd8f7; --teal-bright:#38b6e8; --river:#4fc3e8;
+      --signal:#45c8ee; --signal-bg:#0d2f42; --shadow:0 12px 32px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--teal-ink)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;z-index:30;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:40px;height:40px;display:grid;place-items:center;flex:none;background:transparent}
+  .brand b{font-family:"IBM Plex Serif",serif;font-size:1.25rem;letter-spacing:-.02em;line-height:1}
+  .brand small{display:block;font-family:"IBM Plex Mono",monospace;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+  .nav-links{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+  .nav-links a{color:var(--ink-2);text-decoration:none;font-size:.92rem;font-weight:500;padding:10px 12px;border-radius:999px}
+  .nav-links a:hover{background:var(--surface);color:var(--ink)}
+  .nav-links a[aria-current="page"]{background:var(--signal-bg);color:var(--teal-ink)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:12px 20px;font-weight:600;font-size:.95rem;text-decoration:none;border:1px solid transparent;cursor:pointer;min-height:48px}
+  .btn-primary{background:var(--teal-ink);color:#fff}
+  .nav-links a.btn-primary{color:#fff}
+  @media (prefers-color-scheme: dark){.nav-links a.btn-primary{color:#062638}}
+  @media (prefers-color-scheme: dark){.btn-primary{background:var(--teal);color:#062638}}
+  .btn-primary:hover{filter:brightness(1.08)}
+  .btn-small{padding:9px 16px;min-height:44px;font-size:.88rem}
+  @media(max-width:760px){.nav-links a:not(.btn){display:none}}
+  .page-head{padding:44px 0 8px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.13em;text-transform:uppercase;color:var(--teal-ink);background:var(--surface);border:1px solid var(--line);padding:7px 12px;border-radius:999px}
+  h1{font-family:"IBM Plex Serif",serif;font-size:clamp(2.2rem,4.6vw,3.4rem);line-height:1.05;letter-spacing:-.025em;margin:18px 0 14px;font-weight:600}
+  .lede{font-size:1.1rem;color:var(--ink-2);max-width:38em;margin:0 0 10px}
+  .issue-list{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:12px}
+  .issue-list a{display:flex;justify-content:space-between;gap:16px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 20px;text-decoration:none;color:var(--ink)}
+  .issue-list a:hover{border-color:var(--teal)}
+  .issue-list .t{font-family:"IBM Plex Serif",serif;font-size:1.15rem;font-weight:600}
+  .issue-list .d{font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:var(--muted);white-space:nowrap}
+  article.issue{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(22px,4vw,44px);margin:30px 0 54px;max-width:820px}
+  article.issue .kicker{font-family:"IBM Plex Mono",monospace;font-size:.74rem;letter-spacing:.13em;text-transform:uppercase;color:var(--teal-ink)}
+  article.issue h2{font-family:"IBM Plex Serif",serif;font-size:clamp(1.6rem,3.4vw,2.3rem);line-height:1.15;letter-spacing:-.02em;margin:10px 0 6px;font-weight:600}
+  article.issue .meta{color:var(--muted);font-size:.9rem;margin:0 0 22px}
+  article.issue h3{font-family:"IBM Plex Serif",serif;font-size:1.3rem;margin:30px 0 10px;font-weight:600}
+  article.issue p{margin:0 0 14px;color:var(--ink-2)}
+  article.issue p strong, article.issue li strong{color:var(--ink)}
+  article.issue ul{margin:0 0 14px;padding-left:22px;color:var(--ink-2)}
+  article.issue li{margin-bottom:8px}
+  article.issue .signoff{margin-top:26px;color:var(--ink-2)}
+  article.issue .fineprint{border-top:1px solid var(--line);margin-top:28px;padding-top:16px;font-size:.85rem;color:var(--muted);font-style:italic}
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:.9rem}
+  .foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html" aria-label="HydroSignal home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none"><path d="M12 2.9c0 0-5.9 6.7-5.9 10.6a5.9 5.9 0 1 0 11.8 0C17.9 9.6 12 2.9 12 2.9Z" style="fill:var(--teal)"/><circle cx="12" cy="15.7" r="1.1" fill="#fff"/><path d="M10.09 13.79a2.7 2.7 0 0 1 3.82 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M8.78 12.48a4.55 4.55 0 0 1 6.44 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+      </span>
+      <span><b>HydroSignal</b><small>River Research · Advocacy</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="index.html#reports">River Reports</a>
+      <a href="index.html#research">Research</a>
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#arc">The Arc</a>
+      <a href="index.html#advocacy">Advocacy</a>
+      <a href="index.html#about">About</a>
+      <a href="volunteer.html">Volunteer</a>
+      <a href="newsletters.html" aria-current="page">Newsletter</a>
+      <a class="btn btn-primary btn-small" href="index.html#subscribe">Get the reports</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="page-head">
+      <span class="eyebrow">The HydroSignal Newsletter</span>
+      <h1>Newsletter archive</h1>
+      <p class="lede">One issue a month: what the rivers did, what the research found, and what comes next — in plain language. New issues are added here as they are published, newest first.</p>
+    </section>
+
+    <ul class="issue-list">
+      <li><a href="#issue-01"><span class="t">Issue 01 — HydroSignal is live: welcome, and what comes next</span><span class="d">December 2026 · covers November 2026</span></a></li>
+    </ul>
+
+    <article class="issue" id="issue-01">
+      <p class="kicker">Issue 01 · December 2026 · Covering November 2026</p>
+      <h2>HydroSignal is live — welcome, and what comes next</h2>
+      <p class="meta">By Ananay Sharda, Founder, HydroSignal</p>
+
+      <p>Welcome to HydroSignal.</p>
+
+      <p>I started this project for a simple reason. Rivers send signals when a storm hits. Rain falls. Flow rises. The water changes color. Most people never see that data in a form they can use.</p>
+
+      <p>I want to change that.</p>
+
+      <p>My name is Ananay Sharda. I am a high school junior. I study how streams respond to storms. HydroSignal is where I turn that research into plain-language reports that neighbors, students, and decision-makers can actually read.</p>
+
+      <p>This is the first issue. It covers November 2026, the month HydroSignal became real.</p>
+
+      <h3>What happened in November</h3>
+
+      <p><strong>HydroSignal was incorporated.</strong> In November 2026, HydroSignal was formed as a nonprofit corporation in Ohio. That gives the project a real legal home. It is not a 501(c)(3) yet. The plan is to work with a fiscal sponsor, which is a larger established nonprofit that can receive support on our behalf while we build. I will share more when that agreement is signed. Until then, we are not asking for donations.</p>
+
+      <p><strong>The website launched.</strong> hydrosignal.org is live. It explains the research, the method, and the first field sites. It also has the sign-up for this newsletter, so please share it with anyone who lives near water and wants to understand it better.</p>
+
+      <p><strong>We set up storm tracking.</strong> We now watch three streams using public U.S. Geological Survey gauges. When a storm crosses our threshold, we log the rain and the flow response. In late November we logged two storms this way — one on November 26, and one on November 29–30. In both, all three streams rose sharply. Field visits for those storms are still pending, so there is no full River Report from them yet. I would rather wait and get it right than publish before the field check is done.</p>
+
+      <h3>What River Reports will be</h3>
+
+      <p>A River Report is one storm, one river, one clear story.</p>
+
+      <p>Each report uses the same format. What rain fell. How much the flow rose. What changed on the bank. What it means for the people who live with that water.</p>
+
+      <p>Every report pairs two things. First, public gauge data. Second, a field visit to a fixed photo point — the same spot, the same frame, every time — with six checks: flow, turbidity (how cloudy the water is), bank and debris, temperature, signs of life, and photos.</p>
+
+      <p>The cards on the website right now are format examples. They show the shape of a report. The first full report will be written by hand after a real storm and a real field visit. My machine-learning model is part of this work, but its results stay out of public reports until I finish verifying them myself.</p>
+
+      <h3>A plain-language explainer: why the river peaks after the rain stops</h3>
+
+      <p>This confuses a lot of people. The rain ends. Then the river keeps rising.</p>
+
+      <p>Here is why. Rain does not go straight into the river. It lands across the whole watershed — the land that drains into that stream. Some soaks in. Some runs off roofs, roads, and soil. All of that water needs time to collect and travel downhill.</p>
+
+      <p>Think of it like a crowd leaving a stadium through a few exits. The game ends at once. The exits stay crowded for a while after.</p>
+
+      <p>Small creeks respond fast. They can rise and fall in a day. A larger river moves slower. It rises later and stays high longer. That delay — the lag between the heaviest rain and the highest flow — is one of the most useful things to know before a storm, not after it.</p>
+
+      <h3>Our first field sites</h3>
+
+      <p>We start close to home, where we can return after every storm:</p>
+
+      <ul>
+        <li><strong>Cuyahoga River at Independence</strong> — the main stem, and the river my research model is built on.</li>
+        <li><strong>Tinker's Creek at Bedford</strong> — the Cuyahoga's largest tributary. It reacts fast, so it is our primary after-storm site.</li>
+        <li><strong>Chagrin River at Willoughby</strong> — a colder, high-quality river. It gives us a useful contrast.</li>
+      </ul>
+
+      <p>The sites are in Ohio. The mission is not. The method — fixed photo points, public data, plain language — is built to work on any watershed.</p>
+
+      <h3>Volunteers: the program is live</h3>
+
+      <p>HydroSignal should not be one person. In late November, the volunteer sign-up went live on hydrosignal.org.</p>
+
+      <p>Five roles are open:</p>
+
+      <ul>
+        <li><strong>River Report contributor</strong> — turn gauge data for an assigned river into a River Report, using our template.</li>
+        <li><strong>Data QA helper</strong> — check datasets and flag gaps or errors before a report goes out.</li>
+        <li><strong>Content team</strong> — help with posts, graphics, and short explainers.</li>
+        <li><strong>School chapter lead</strong> — bring HydroSignal to your school and coordinate contributors there.</li>
+        <li><strong>Event crew</strong> — help at science fairs and community events. In-person roles are always adult-supervised.</li>
+      </ul>
+
+      <p>Here is how hours work. You sign up. You claim a task. You do the work and submit it. Hours are logged against completed work, not against signing up. Each month, volunteers receive a signed letter confirming their hours, which can be used for school service requirements.</p>
+
+      <p>If you are under 18, the sign-up form asks for a parent or guardian's consent. That is required before any task is assigned.</p>
+
+      <p>If this sounds like your kind of work, sign up on the website: hydrosignal.org — look for Volunteer in the menu.</p>
+
+      <h3>What's next</h3>
+
+      <p>Three things.</p>
+
+      <p>First, the first field visits. Same spots, same photos, first real record.</p>
+
+      <p>Second, the first full River Report, written by hand from a real storm.</p>
+
+      <p>Third, my model verification. I check the model against the gauges and the field visits. Only after that will any model results appear in a report.</p>
+
+      <p>Expect about two River Reports a month, plus this newsletter. No noise. Just the river, when it has something to say.</p>
+
+      <p>Thank you for being here at the start.</p>
+
+      <p class="signoff">— Ananay<br>Founder, HydroSignal<br>hydrosignal.org</p>
+
+      <p class="fineprint">HydroSignal is a youth-led nonprofit corporation formed in Ohio in November 2026. It is not yet a 501(c)(3) tax-exempt organization and will work with a fiscal sponsor. You are receiving this because you subscribed at hydrosignal.org or buttondown.com/hydrosignal.</p>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-4px;margin-right:5px"><path d="M12 2.9c0 0-5.9 6.7-5.9 10.6a5.9 5.9 0 1 0 11.8 0C17.9 9.6 12 2.9 12 2.9Z" style="fill:var(--teal)"/><circle cx="12" cy="15.7" r="1.1" fill="#fff"/><path d="M10.09 13.79a2.7 2.7 0 0 1 3.82 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M8.78 12.48a4.55 4.55 0 0 1 6.44 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><b style="color:var(--ink);font-family:'IBM Plex Serif',serif">HydroSignal</b> · hydrosignal.org · River research, translated — and the advocacy that follows
+    </div>
+    <div>
+      <a href="index.html#reports">River Reports</a> · <a href="index.html#how">How it works</a> · <a href="index.html#about">About</a> · <a href="newsletters.html">Newsletter</a> · <a href="index.html#subscribe">Get the reports</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
