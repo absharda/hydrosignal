@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Report — Model Watch · HydroSignal</title>
+<meta name="description" content="HydroSignal's model watch: predicted vs. actual streamflow for the November 26, November 29–30, and December 6–7, 2026 storms on the Cuyahoga River, Tinker's Creek, and the Chagrin River — published whether the models did well or poorly.">
+<link rel="canonical" href="https://hydrosignal.org/research.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e9f3f9; --bg-2:#d7e9f3; --surface:#ffffff; --surface-2:#f1f7fb;
+    --ink:#0c2436; --ink-2:#33566b; --muted:#5d7c8f; --line:#c2d9e7;
+    --teal:#0b6fa4; --teal-ink:#084a75; --teal-bright:#17a2d8; --river:#1b87b8;
+    --signal:#0a7ca8; --signal-bg:#e1f3fa; --radius:18px;
+    --shadow:0 12px 32px rgba(8,74,117,.13);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#061824; --bg-2:#0a2133; --surface:#0d2a40; --surface-2:#11334d;
+      --ink:#e7f3fa; --ink-2:#b2cede; --muted:#7ea4ba; --line:#1e4258;
+      --teal:#38b6e8; --teal-ink:#8fd8f7; --teal-bright:#38b6e8; --river:#4fc3e8;
+      --signal:#45c8ee; --signal-bg:#0d2f42; --shadow:0 12px 32px rgba(0,0,0,.35);
+    }
+    .pred-line{stroke:#8fd8f7 !important}
+    .pred-dot{fill:#8fd8f7 !important}
+    .pred-ring{stroke:#8fd8f7 !important}
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--teal-ink)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;z-index:30;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:40px;height:40px;display:grid;place-items:center;flex:none;background:transparent}
+  .brand b{font-family:"IBM Plex Serif",serif;font-size:1.25rem;letter-spacing:-.02em;line-height:1}
+  .brand small{display:block;font-family:"IBM Plex Mono",monospace;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+  .nav-links{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+  .nav-links a{color:var(--ink-2);text-decoration:none;font-size:.92rem;font-weight:500;padding:10px 12px;border-radius:999px}
+  .nav-links a:hover{background:var(--surface);color:var(--ink)}
+  .nav-links a[aria-current="page"]{background:var(--signal-bg);color:var(--teal-ink)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:12px 20px;font-weight:600;font-size:.95rem;text-decoration:none;border:1px solid transparent;cursor:pointer;min-height:48px}
+  .btn-primary{background:var(--teal-ink);color:#fff}
+  .nav-links a.btn-primary{color:#fff}
+  @media (prefers-color-scheme: dark){.nav-links a.btn-primary{color:#062638}}
+  @media (prefers-color-scheme: dark){.btn-primary{background:var(--teal);color:#062638}}
+  .btn-primary:hover{filter:brightness(1.08)}
+  .btn-small{padding:9px 16px;min-height:44px;font-size:.88rem}
+  @media(max-width:760px){.nav-links a:not(.btn){display:none}}
+  .page-head{padding:44px 0 8px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.13em;text-transform:uppercase;color:var(--teal-ink);background:var(--surface);border:1px solid var(--line);padding:7px 12px;border-radius:999px}
+  h1{font-family:"IBM Plex Serif",serif;font-size:clamp(2.2rem,4.6vw,3.4rem);line-height:1.05;letter-spacing:-.025em;margin:18px 0 14px;font-weight:600}
+  .lede{font-size:1.1rem;color:var(--ink-2);max-width:42em;margin:0 0 10px}
+  .report{max-width:940px;margin:26px 0 54px}
+  section.stream{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(22px,4vw,40px);margin:0 0 30px}
+  section.stream h2{font-family:"IBM Plex Serif",serif;font-size:clamp(1.5rem,3vw,2.1rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 4px;font-weight:600}
+  .station{font-family:"IBM Plex Mono",monospace;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-ink);margin:0 0 14px}
+  section.stream p{color:var(--ink-2);margin:0 0 14px}
+  section.stream p strong{color:var(--ink)}
+  .record{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--muted);border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:0 0 18px}
+  figure.chartfig{margin:0 0 8px}
+  svg.chart{width:100%;height:auto;display:block}
+  figcaption{font-size:.85rem;color:var(--muted);margin-top:6px}
+  .tablewrap{overflow-x:auto;margin:16px 0 6px}
+  table.peaks{border-collapse:collapse;width:100%;font-size:.93rem;min-width:640px}
+  table.peaks th{font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:2px solid var(--line)}
+  table.peaks td{padding:9px 10px;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:top}
+  table.peaks td.n, table.peaks th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  table.peaks td strong{color:var(--ink)}
+  .tablenote{font-size:.85rem;color:var(--muted);margin:4px 0 14px}
+  .note{background:var(--signal-bg);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:18px 0 0}
+  .note p{margin:0;color:var(--ink-2)}
+  .note p strong{color:var(--ink)}
+  section.method{max-width:940px;margin:0 0 54px}
+  section.method h2{font-family:"IBM Plex Serif",serif;font-size:clamp(1.5rem,3vw,2rem);margin:0 0 12px;font-weight:600}
+  section.method p{color:var(--ink-2);margin:0 0 14px;max-width:44em}
+  section.method p strong{color:var(--ink)}
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:.9rem}
+  .foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html" aria-label="HydroSignal home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none"><path d="M12 2.9c0 0-5.9 6.7-5.9 10.6a5.9 5.9 0 1 0 11.8 0C17.9 9.6 12 2.9 12 2.9Z" style="fill:var(--teal)"/><circle cx="12" cy="15.7" r="1.1" fill="#fff"/><path d="M10.09 13.79a2.7 2.7 0 0 1 3.82 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M8.78 12.48a4.55 4.55 0 0 1 6.44 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+      </span>
+      <span><b>HydroSignal</b><small>River Research · Advocacy</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="index.html#reports">River Reports</a>
+      <a href="index.html#research">Research</a>
+      <a href="research.html" aria-current="page">Research Report</a>
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#arc">The Arc</a>
+      <a href="index.html#advocacy">Advocacy</a>
+      <a href="index.html#about">About</a>
+      <a href="volunteer.html">Volunteer</a>
+      <a href="newsletters.html">Newsletter</a>
+      <a class="btn btn-primary btn-small" href="index.html#subscribe">Get the reports</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="page-head">
+      <span class="eyebrow">Research Report</span>
+      <h1>Model Watch</h1>
+      <p class="lede">After every storm, HydroSignal compares what its streamflow models predicted with what the USGS gauges actually recorded — and publishes the comparison whether the models did well or poorly. This page covers the first three storms of the season — November 26, November 29–30, and December 6–7, 2026 — on all three streams we watch.</p>
+      <p class="lede">One thing to know before the charts: the models predict each day's <strong>average</strong> flow (the daily mean). A storm's highest moment — its instantaneous peak — is always higher. Both numbers appear below, each labelled, so the two are never confused.</p>
+    </section>
+
+    <div class="report">
+
+    <section class="stream" id="cuyahoga">
+      <h2>Cuyahoga River at Independence</h2>
+      <p class="station">USGS gauge 04208000 · Main stem</p>
+      <p>The prediction line is the <strong>neural network</strong>, the best of the three model types tested at this station. It predicts each day's average flow from the flows of previous days only — it never sees the rain itself.</p>
+      <p class="record">Model test record, 2015–2025 study (798 test days): RMSE 624.67 cfs · R² 0.64 · MAE 313.02 cfs</p>
+      <figure class="chartfig">
+        <svg class="chart" viewBox="0 0 780 360" role="img" aria-label="Line chart, Cuyahoga River at Independence, November 24 to December 8 2026. Observed daily average flow peaks at 2,840 cubic feet per second on November 27; the model&#x27;s prediction that day was 911. Two further storm peaks follow on November 30 and December 7." font-family="'IBM Plex Sans',system-ui,sans-serif">
+<g font-size="12" fill="var(--ink-2)"><line x1="58" y1="16" x2="88" y2="16" stroke="#0B6FA4" stroke-width="3"/><text x="96" y="20">Gauge — daily average flow</text><line x1="326" y1="16" x2="356" y2="16" stroke="#032744" stroke-width="3" stroke-dasharray="7 5" class="pred-line"/><text x="364" y="20">Model — predicted daily average</text></g>
+<line x1="58" y1="318.0" x2="766" y2="318.0" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="322.0" font-size="11" fill="var(--muted)" text-anchor="end">0</text>
+<line x1="58" y1="271.7" x2="766" y2="271.7" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="275.7" font-size="11" fill="var(--muted)" text-anchor="end">500</text>
+<line x1="58" y1="225.3" x2="766" y2="225.3" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="229.3" font-size="11" fill="var(--muted)" text-anchor="end">1,000</text>
+<line x1="58" y1="179.0" x2="766" y2="179.0" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="183.0" font-size="11" fill="var(--muted)" text-anchor="end">1,500</text>
+<line x1="58" y1="132.7" x2="766" y2="132.7" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="136.7" font-size="11" fill="var(--muted)" text-anchor="end">2,000</text>
+<line x1="58" y1="86.3" x2="766" y2="86.3" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="90.3" font-size="11" fill="var(--muted)" text-anchor="end">2,500</text>
+<line x1="58" y1="40.0" x2="766" y2="40.0" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="44.0" font-size="11" fill="var(--muted)" text-anchor="end">3,000</text>
+<text x="16" y="179" font-size="12" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 16 179)">Flow (cfs)</text>
+<text x="58.0" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Nov 24</text>
+<text x="159.1" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Nov 26</text>
+<text x="260.3" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Nov 28</text>
+<text x="361.4" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Nov 30</text>
+<text x="462.6" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Dec 2</text>
+<text x="563.7" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Dec 4</text>
+<text x="664.9" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Dec 6</text>
+<text x="766.0" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Dec 8</text>
+<text x="412" y="356" font-size="11" fill="var(--muted)" text-anchor="middle">Date (2026)</text>
+<polyline points="58.0,278.5 108.6,279.5 159.1,278.9 209.7,233.6 260.3,104.8 310.9,171.0 361.4,213.9 412.0,155.2 462.6,194.5 513.1,216.7 563.7,223.9 614.3,233.6 664.9,232.5 715.4,226.4 766.0,129.9" fill="none" stroke="#032744" stroke-width="2.5" stroke-dasharray="7 5" stroke-linejoin="round" class="pred-line" data-series="predicted" data-values="426,416,422,911,2301,1586,1123,1757,1333,1093,1015,911,923,989,2030"/>
+<polyline points="58.0,289.2 108.6,290.5 159.1,230.7 209.7,54.8 260.3,143.8 310.9,202.2 361.4,120.6 412.0,174.4 462.6,211.4 513.1,228.6 563.7,237.8 614.3,232.2 664.9,229.5 715.4,93.7" fill="none" stroke="#0B6FA4" stroke-width="2.5" stroke-linejoin="round" data-series="observed" data-values="311,297,942,2840,1880,1250,2130,1550,1150,965,865,926,955,2420,"/>
+<circle cx="58.0" cy="289.2" r="3" fill="#0B6FA4"/>
+<circle cx="108.6" cy="290.5" r="3" fill="#0B6FA4"/>
+<circle cx="159.1" cy="230.7" r="3" fill="#0B6FA4"/>
+<circle cx="209.7" cy="54.8" r="3" fill="#0B6FA4"/>
+<circle cx="260.3" cy="143.8" r="3" fill="#0B6FA4"/>
+<circle cx="310.9" cy="202.2" r="3" fill="#0B6FA4"/>
+<circle cx="361.4" cy="120.6" r="3" fill="#0B6FA4"/>
+<circle cx="412.0" cy="174.4" r="3" fill="#0B6FA4"/>
+<circle cx="462.6" cy="211.4" r="3" fill="#0B6FA4"/>
+<circle cx="513.1" cy="228.6" r="3" fill="#0B6FA4"/>
+<circle cx="563.7" cy="237.8" r="3" fill="#0B6FA4"/>
+<circle cx="614.3" cy="232.2" r="3" fill="#0B6FA4"/>
+<circle cx="664.9" cy="229.5" r="3" fill="#0B6FA4"/>
+<circle cx="715.4" cy="93.7" r="3" fill="#0B6FA4"/>
+<circle cx="58.0" cy="278.5" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="108.6" cy="279.5" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="159.1" cy="278.9" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="209.7" cy="233.6" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="260.3" cy="104.8" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="310.9" cy="171.0" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="361.4" cy="213.9" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="412.0" cy="155.2" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="462.6" cy="194.5" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="513.1" cy="216.7" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="563.7" cy="223.9" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="614.3" cy="233.6" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="664.9" cy="232.5" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="715.4" cy="226.4" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="766.0" cy="129.9" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="209.7" cy="54.8" r="6" fill="none" stroke="#0B6FA4" stroke-width="2"/>
+<text x="209.7" y="78.8" font-size="12" font-weight="600" fill="var(--ink)" text-anchor="middle">Storm 1</text>
+<text x="209.7" y="94.8" font-size="11" fill="var(--muted)" text-anchor="middle">peak Nov 27</text>
+<circle cx="361.4" cy="120.6" r="6" fill="none" stroke="#0B6FA4" stroke-width="2"/>
+<text x="361.4" y="98.6" font-size="12" font-weight="600" fill="var(--ink)" text-anchor="middle">Storm 2</text>
+<text x="361.4" y="111.6" font-size="11" fill="var(--muted)" text-anchor="middle">peak Nov 30</text>
+<circle cx="715.4" cy="93.7" r="6" fill="none" stroke="#0B6FA4" stroke-width="2"/>
+<text x="719.4" y="71.7" font-size="12" font-weight="600" fill="var(--ink)" text-anchor="end">Storm 3</text>
+<text x="719.4" y="84.7" font-size="11" fill="var(--muted)" text-anchor="end">peak Dec 7</text>
+<circle cx="766.0" cy="129.9" r="6" fill="var(--surface)" stroke="#032744" stroke-width="2.5" class="pred-ring"/><text x="766.0" y="155.9" font-size="11.5" fill="var(--ink-2)" text-anchor="end">Dec 8 forecast —</text><text x="766.0" y="170.9" font-size="11.5" fill="var(--ink-2)" text-anchor="end">awaiting gauge data</text>
+</svg>
+        <figcaption>Observed vs. predicted daily average flow, November 24 – December 8, 2026. The December 8 prediction is a forecast: the gauge's daily average for that day had not been published when this page was prepared.</figcaption>
+      </figure>
+      <div class="tablewrap">
+      <table class="peaks">
+        <thead><tr>
+          <th>Storm</th><th>Peak day</th>
+          <th class="n">Model predicted<br>(daily average)</th>
+          <th class="n">Gauge measured<br>(daily average)</th>
+          <th class="n">Highest moment<br>(instantaneous peak)</th>
+          <th class="n">Model's best in window</th>
+        </tr></thead>
+        <tbody>
+          <tr><td><strong>Storm 1</strong></td><td>Nov 27</td><td class="n">911 cfs</td><td class="n">2,840 cfs</td><td class="n">3,540 cfs</td><td class="n">2,301 cfs (Nov 28)</td></tr>
+          <tr><td><strong>Storm 2</strong></td><td>Nov 30</td><td class="n">1,123 cfs</td><td class="n">2,130 cfs</td><td class="n">2,810 cfs</td><td class="n">1,757 cfs (Dec 1)</td></tr>
+          <tr><td><strong>Storm 3</strong></td><td>Dec 7</td><td class="n">989 cfs</td><td class="n">2,420 cfs</td><td class="n">3,220 cfs</td><td class="n">2,030 cfs (Dec 8, forecast)</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tablenote">Peak day = the day of the highest daily average flow. Highest moment is the largest single gauge reading of the storm, from the HydroSignal storm log.</p>
+      <div class="note"><p><strong>How the model did:</strong> the Cuyahoga is the largest and smoothest of the three basins, and the model knows it best — over its long test record it tracks daily flow with an R² of 0.64. Even so, it missed each storm's peak day by roughly half or more, then came within about 12–19% a day later, once the rise had entered its inputs. On the quiet days between storms, its predictions stayed close to the gauge.</p></div>
+    </section>
+
+    <section class="stream" id="tinkers">
+      <h2>Tinker's Creek at Bedford</h2>
+      <p class="station">USGS gauge 04207200 · The Cuyahoga's largest tributary</p>
+      <p>The prediction line is the <strong>neural network</strong>, the best of the three model types tested at this station, working from past flows only.</p>
+      <p class="record">Model test record, 2015–2025 (798 test days): RMSE 121.71 cfs · R² 0.58 · MAE 65.14 cfs</p>
+      <figure class="chartfig">
+        <svg class="chart" viewBox="0 0 780 360" role="img" aria-label="Line chart, Tinker&#x27;s Creek at Bedford, November 24 to December 8 2026. Observed daily average flow peaks at 533 cubic feet per second on November 27; the model&#x27;s prediction that day was 285. Further peaks on November 30 and December 7." font-family="'IBM Plex Sans',system-ui,sans-serif">
+<g font-size="12" fill="var(--ink-2)"><line x1="58" y1="16" x2="88" y2="16" stroke="#0B6FA4" stroke-width="3"/><text x="96" y="20">Gauge — daily average flow</text><line x1="326" y1="16" x2="356" y2="16" stroke="#032744" stroke-width="3" stroke-dasharray="7 5" class="pred-line"/><text x="364" y="20">Model — predicted daily average</text></g>
+<line x1="58" y1="318.0" x2="766" y2="318.0" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="322.0" font-size="11" fill="var(--muted)" text-anchor="end">0</text>
+<line x1="58" y1="271.7" x2="766" y2="271.7" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="275.7" font-size="11" fill="var(--muted)" text-anchor="end">100</text>
+<line x1="58" y1="225.3" x2="766" y2="225.3" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="229.3" font-size="11" fill="var(--muted)" text-anchor="end">200</text>
+<line x1="58" y1="179.0" x2="766" y2="179.0" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="183.0" font-size="11" fill="var(--muted)" text-anchor="end">300</text>
+<line x1="58" y1="132.7" x2="766" y2="132.7" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="136.7" font-size="11" fill="var(--muted)" text-anchor="end">400</text>
+<line x1="58" y1="86.3" x2="766" y2="86.3" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="90.3" font-size="11" fill="var(--muted)" text-anchor="end">500</text>
+<line x1="58" y1="40.0" x2="766" y2="40.0" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="44.0" font-size="11" fill="var(--muted)" text-anchor="end">600</text>
+<text x="16" y="179" font-size="12" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 16 179)">Flow (cfs)</text>
+<text x="58.0" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Nov 24</text>
+<text x="159.1" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Nov 26</text>
+<text x="260.3" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Nov 28</text>
+<text x="361.4" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Nov 30</text>
+<text x="462.6" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Dec 2</text>
+<text x="563.7" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Dec 4</text>
+<text x="664.9" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Dec 6</text>
+<text x="766.0" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Dec 8</text>
+<text x="412" y="356" font-size="11" fill="var(--muted)" text-anchor="middle">Date (2026)</text>
+<polyline points="58.0,289.9 108.6,292.2 159.1,290.6 209.7,186.2 260.3,123.5 310.9,161.6 361.4,226.6 412.0,176.7 462.6,218.7 513.1,245.9 563.7,263.9 614.3,268.6 664.9,260.7 715.4,225.7" fill="none" stroke="#032744" stroke-width="2.5" stroke-dasharray="7 5" stroke-linejoin="round" class="pred-line" data-series="predicted" data-values="60.63,55.79,59.18,284.52,419.75,337.61,197.2,304.92,214.29,155.67,116.7,106.67,123.58,199.31,"/>
+<polyline points="58.0,300.0 108.6,301.1 159.1,164.2 209.7,71.0 260.3,127.1 310.9,226.7 361.4,146.6 412.0,211.9 462.6,258.7 513.1,275.6 563.7,280.4 614.3,271.2 664.9,224.4 715.4,103.0" fill="none" stroke="#0B6FA4" stroke-width="2.5" stroke-linejoin="round" data-series="observed" data-values="38.9,36.4,332,533,412,197,370,229,128,91.6,81.1,101,202,464,"/>
+<circle cx="58.0" cy="300.0" r="3" fill="#0B6FA4"/>
+<circle cx="108.6" cy="301.1" r="3" fill="#0B6FA4"/>
+<circle cx="159.1" cy="164.2" r="3" fill="#0B6FA4"/>
+<circle cx="209.7" cy="71.0" r="3" fill="#0B6FA4"/>
+<circle cx="260.3" cy="127.1" r="3" fill="#0B6FA4"/>
+<circle cx="310.9" cy="226.7" r="3" fill="#0B6FA4"/>
+<circle cx="361.4" cy="146.6" r="3" fill="#0B6FA4"/>
+<circle cx="412.0" cy="211.9" r="3" fill="#0B6FA4"/>
+<circle cx="462.6" cy="258.7" r="3" fill="#0B6FA4"/>
+<circle cx="513.1" cy="275.6" r="3" fill="#0B6FA4"/>
+<circle cx="563.7" cy="280.4" r="3" fill="#0B6FA4"/>
+<circle cx="614.3" cy="271.2" r="3" fill="#0B6FA4"/>
+<circle cx="664.9" cy="224.4" r="3" fill="#0B6FA4"/>
+<circle cx="715.4" cy="103.0" r="3" fill="#0B6FA4"/>
+<circle cx="58.0" cy="289.9" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="108.6" cy="292.2" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="159.1" cy="290.6" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="209.7" cy="186.2" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="260.3" cy="123.5" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="310.9" cy="161.6" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="361.4" cy="226.6" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="412.0" cy="176.7" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="462.6" cy="218.7" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="513.1" cy="245.9" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="563.7" cy="263.9" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="614.3" cy="268.6" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="664.9" cy="260.7" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="715.4" cy="225.7" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="209.7" cy="71.0" r="6" fill="none" stroke="#0B6FA4" stroke-width="2"/>
+<text x="209.7" y="49.0" font-size="12" font-weight="600" fill="var(--ink)" text-anchor="middle">Storm 1</text>
+<text x="209.7" y="62.0" font-size="11" fill="var(--muted)" text-anchor="middle">peak Nov 27</text>
+<circle cx="361.4" cy="146.6" r="6" fill="none" stroke="#0B6FA4" stroke-width="2"/>
+<text x="361.4" y="124.6" font-size="12" font-weight="600" fill="var(--ink)" text-anchor="middle">Storm 2</text>
+<text x="361.4" y="137.6" font-size="11" fill="var(--muted)" text-anchor="middle">peak Nov 30</text>
+<circle cx="715.4" cy="103.0" r="6" fill="none" stroke="#0B6FA4" stroke-width="2"/>
+<text x="719.4" y="81.0" font-size="12" font-weight="600" fill="var(--ink)" text-anchor="end">Storm 3</text>
+<text x="719.4" y="94.0" font-size="11" fill="var(--muted)" text-anchor="end">peak Dec 7</text>
+
+</svg>
+        <figcaption>Observed vs. predicted daily average flow, November 24 – December 8, 2026.</figcaption>
+      </figure>
+      <div class="tablewrap">
+      <table class="peaks">
+        <thead><tr>
+          <th>Storm</th><th>Peak day</th>
+          <th class="n">Model predicted<br>(daily average)</th>
+          <th class="n">Gauge measured<br>(daily average)</th>
+          <th class="n">Highest moment<br>(instantaneous peak)</th>
+          <th class="n">Model's best in window</th>
+        </tr></thead>
+        <tbody>
+          <tr><td><strong>Storm 1</strong></td><td>Nov 27</td><td class="n">285 cfs</td><td class="n">533 cfs</td><td class="n">1,220 cfs</td><td class="n">420 cfs (Nov 28)</td></tr>
+          <tr><td><strong>Storm 2</strong></td><td>Nov 30</td><td class="n">197 cfs</td><td class="n">370 cfs</td><td class="n">606 cfs</td><td class="n">338 cfs (Nov 29)</td></tr>
+          <tr><td><strong>Storm 3</strong></td><td>Dec 7</td><td class="n">199 cfs</td><td class="n">464 cfs</td><td class="n">804 cfs</td><td class="n">199 cfs (Dec 7)</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tablenote">Peak day = the day of the highest daily average flow. Tinker's Creek's highest moment in Storm 1 came late on November 26 (6:15 PM), a few hours before its daily-average peak on November 27.</p>
+      <div class="note"><p><strong>How the model did:</strong> Tinker's Creek is a small basin with low everyday flows — often just tens of cfs — that jump roughly fifteen-fold in a storm: it sat near 38 cfs before Storm 1 and averaged 533 cfs at that storm's peak. The model (R² 0.58 on the test record) follows the creek well on ordinary days, but like the others it sees a storm only after the water has started rising, and it underpredicted each peak day by about half.</p></div>
+    </section>
+
+    <section class="stream" id="chagrin">
+      <h2>Chagrin River at Willoughby</h2>
+      <p class="station">USGS gauge 04209000 · A colder, high-quality contrast basin</p>
+      <p>The prediction line is the <strong>neural network</strong>, the best of the three model types tested at this station, working from past flows only.</p>
+      <p class="record">Model test record, 2015–2025 (798 test days): RMSE 476.83 cfs · R² 0.40 · MAE 228.78 cfs</p>
+      <figure class="chartfig">
+        <svg class="chart" viewBox="0 0 780 360" role="img" aria-label="Line chart, Chagrin River at Willoughby, November 24 to December 8 2026. Observed daily average flow peaks at 2,080 cubic feet per second on November 27; the model&#x27;s prediction that day was 717. The gauge went offline on December 7, so the observed line ends December 6." font-family="'IBM Plex Sans',system-ui,sans-serif">
+<g font-size="12" fill="var(--ink-2)"><line x1="58" y1="16" x2="88" y2="16" stroke="#0B6FA4" stroke-width="3"/><text x="96" y="20">Gauge — daily average flow</text><line x1="326" y1="16" x2="356" y2="16" stroke="#032744" stroke-width="3" stroke-dasharray="7 5" class="pred-line"/><text x="364" y="20">Model — predicted daily average</text></g>
+<line x1="58" y1="318.0" x2="766" y2="318.0" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="322.0" font-size="11" fill="var(--muted)" text-anchor="end">0</text>
+<line x1="58" y1="262.4" x2="766" y2="262.4" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="266.4" font-size="11" fill="var(--muted)" text-anchor="end">500</text>
+<line x1="58" y1="206.8" x2="766" y2="206.8" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="210.8" font-size="11" fill="var(--muted)" text-anchor="end">1,000</text>
+<line x1="58" y1="151.2" x2="766" y2="151.2" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="155.2" font-size="11" fill="var(--muted)" text-anchor="end">1,500</text>
+<line x1="58" y1="95.6" x2="766" y2="95.6" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="99.6" font-size="11" fill="var(--muted)" text-anchor="end">2,000</text>
+<line x1="58" y1="40.0" x2="766" y2="40.0" stroke="var(--line)" stroke-width="1"/>
+<text x="50" y="44.0" font-size="11" fill="var(--muted)" text-anchor="end">2,500</text>
+<text x="16" y="179" font-size="12" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 16 179)">Flow (cfs)</text>
+<text x="58.0" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Nov 24</text>
+<text x="159.1" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Nov 26</text>
+<text x="260.3" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Nov 28</text>
+<text x="361.4" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Nov 30</text>
+<text x="462.6" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Dec 2</text>
+<text x="563.7" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Dec 4</text>
+<text x="664.9" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Dec 6</text>
+<text x="766.0" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">Dec 8</text>
+<text x="412" y="356" font-size="11" fill="var(--muted)" text-anchor="middle">Date (2026)</text>
+<polyline points="58.0,301.5 108.6,302.8 159.1,305.0 209.7,238.3 260.3,171.4 310.9,199.3 361.4,242.6 412.0,206.0 462.6,241.6 513.1,264.1 563.7,277.6 614.3,284.4 664.9,282.7" fill="none" stroke="#032744" stroke-width="2.5" stroke-dasharray="7 5" stroke-linejoin="round" class="pred-line" data-series="predicted" data-values="148.12,136.67,117.33,716.87,1318.37,1067,678.04,1007.3,686.85,484.82,363.09,302.07,317.44,,"/>
+<polyline points="58.0,307.2 108.6,309.3 159.1,239.3 209.7,86.7 260.3,173.4 310.9,249.9 361.4,177.9 412.0,242.1 462.6,273.4 513.1,285.0 563.7,291.3 614.3,290.2 664.9,283.2" fill="none" stroke="#0B6FA4" stroke-width="2.5" stroke-linejoin="round" data-series="observed" data-values="96.8,78.5,708,2080,1300,612,1260,683,401,297,240,250,313,,"/>
+<circle cx="58.0" cy="307.2" r="3" fill="#0B6FA4"/>
+<circle cx="108.6" cy="309.3" r="3" fill="#0B6FA4"/>
+<circle cx="159.1" cy="239.3" r="3" fill="#0B6FA4"/>
+<circle cx="209.7" cy="86.7" r="3" fill="#0B6FA4"/>
+<circle cx="260.3" cy="173.4" r="3" fill="#0B6FA4"/>
+<circle cx="310.9" cy="249.9" r="3" fill="#0B6FA4"/>
+<circle cx="361.4" cy="177.9" r="3" fill="#0B6FA4"/>
+<circle cx="412.0" cy="242.1" r="3" fill="#0B6FA4"/>
+<circle cx="462.6" cy="273.4" r="3" fill="#0B6FA4"/>
+<circle cx="513.1" cy="285.0" r="3" fill="#0B6FA4"/>
+<circle cx="563.7" cy="291.3" r="3" fill="#0B6FA4"/>
+<circle cx="614.3" cy="290.2" r="3" fill="#0B6FA4"/>
+<circle cx="664.9" cy="283.2" r="3" fill="#0B6FA4"/>
+<circle cx="58.0" cy="301.5" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="108.6" cy="302.8" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="159.1" cy="305.0" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="209.7" cy="238.3" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="260.3" cy="171.4" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="310.9" cy="199.3" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="361.4" cy="242.6" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="412.0" cy="206.0" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="462.6" cy="241.6" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="513.1" cy="264.1" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="563.7" cy="277.6" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="614.3" cy="284.4" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="664.9" cy="282.7" r="2.6" fill="#032744" class="pred-dot"/>
+<circle cx="209.7" cy="86.7" r="6" fill="none" stroke="#0B6FA4" stroke-width="2"/>
+<text x="209.7" y="64.7" font-size="12" font-weight="600" fill="var(--ink)" text-anchor="middle">Storm 1</text>
+<text x="209.7" y="77.7" font-size="11" fill="var(--muted)" text-anchor="middle">peak Nov 27</text>
+<circle cx="361.4" cy="177.9" r="6" fill="none" stroke="#0B6FA4" stroke-width="2"/>
+<text x="361.4" y="155.9" font-size="12" font-weight="600" fill="var(--ink)" text-anchor="middle">Storm 2</text>
+<text x="361.4" y="168.9" font-size="11" fill="var(--muted)" text-anchor="middle">peak Nov 30</text>
+<line x1="715.4" y1="40" x2="715.4" y2="318" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 4"/><text x="715.4" y="56" font-size="11.5" fill="var(--muted)" text-anchor="end">Storm 3 · Dec 7 — gauge offline</text>
+</svg>
+        <figcaption>Observed vs. predicted daily average flow, November 24 – December 8, 2026. The gauge went offline on December 7, so both lines end at December 6, the last day with published daily averages.</figcaption>
+      </figure>
+      <div class="tablewrap">
+      <table class="peaks">
+        <thead><tr>
+          <th>Storm</th><th>Peak day</th>
+          <th class="n">Model predicted<br>(daily average)</th>
+          <th class="n">Gauge measured<br>(daily average)</th>
+          <th class="n">Highest moment<br>(instantaneous peak)</th>
+          <th class="n">Model's best in window</th>
+        </tr></thead>
+        <tbody>
+          <tr><td><strong>Storm 1</strong></td><td>Nov 27</td><td class="n">717 cfs</td><td class="n">2,080 cfs</td><td class="n">3,680 cfs</td><td class="n">1,318 cfs (Nov 28)</td></tr>
+          <tr><td><strong>Storm 2</strong></td><td>Nov 30</td><td class="n">678 cfs</td><td class="n">1,260 cfs</td><td class="n">1,890 cfs</td><td class="n">1,067 cfs (Nov 29)</td></tr>
+          <tr><td><strong>Storm 3</strong></td><td>Dec 7</td><td class="n">—</td><td class="n">—</td><td class="n">2,880 cfs</td><td class="n">—</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tablenote">Storm 3 has no daily-average comparison: the Willoughby gauge stopped reporting on December 7, before that day's average could be computed. Its highest moment — 2,880 cfs, recorded that morning before the outage — is shown on its own.</p>
+      <div class="note"><p><strong>How the model did:</strong> the Chagrin is the flashiest of the three streams — it rises fastest and highest relative to its size — and it is the hardest of the three to predict from flow history alone (R² 0.40). It also produced this season's first data gap: its gauge went offline during Storm 3, so that storm can be scored only by its highest moment, not its daily average.</p></div>
+    </section>
+
+    </div>
+
+    <section class="method">
+      <h2>How to read this page</h2>
+      <p><strong>Daily average vs. highest moment.</strong> A daily average smooths a whole day of flow into one number. The highest moment is the single largest reading the gauge took during the storm. The highest moment is always bigger — sometimes much bigger — and the two measure different things. The models are scored only against daily averages, the quantity they actually predict.</p>
+      <p><strong>Why the models run a day late.</strong> Each model looks only at past flows — the flows of 1, 7, 14, and 28 days ago — and never at rainfall or weather forecasts. It cannot see a storm coming. It recognises one only after high water has entered its inputs, which is why its best prediction for a storm typically arrives a day after the real peak, and why missing the peak day by roughly half is the expected behaviour of this design, not a malfunction.</p>
+      <p><strong>Where the models come from.</strong> The Cuyahoga model is Ananay Sharda's published research model, from his study of streamflow prediction on the Cuyahoga River; its accuracy figures were independently re-verified in December 2026 by re-running the original analysis. The Tinker's Creek and Chagrin River models were built by HydroSignal in December 2026 on the same architecture — the same inputs, the same three model types, the same test method — and at all three stations the neural network performed best. All three were tested on 2015–2025 data, so these November–December 2026 storms are a genuine out-of-sample test.</p>
+      <p><strong>What comes next.</strong> Gauge data is only half of HydroSignal's method. As the volunteer observer program's field visits accumulate — the same photo points, the same six checks, after each storm — field observations will be added to this page alongside the model record. Recent USGS daily values are provisional and can be revised; if a number here changes, this page will be updated to match.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-4px;margin-right:5px"><path d="M12 2.9c0 0-5.9 6.7-5.9 10.6a5.9 5.9 0 1 0 11.8 0C17.9 9.6 12 2.9 12 2.9Z" style="fill:var(--teal)"/><circle cx="12" cy="15.7" r="1.1" fill="#fff"/><path d="M10.09 13.79a2.7 2.7 0 0 1 3.82 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M8.78 12.48a4.55 4.55 0 0 1 6.44 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><b style="color:var(--ink);font-family:'IBM Plex Serif',serif">HydroSignal</b> · hydrosignal.org · River research, translated — and the advocacy that follows
+    </div>
+    <div>
+      <a href="index.html#reports">River Reports</a> · <a href="index.html#how">How it works</a> · <a href="index.html#about">About</a> · <a href="newsletters.html">Newsletter</a> · <a href="index.html#subscribe">Get the reports</a>
+    </div>
+  </div>
+</footer>
+
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "cce8b93a815b49c8bc63e89e6bb4d836"}'></script>
+</body>
+</html>
