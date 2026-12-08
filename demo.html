@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo — Watch the Model Find the Storm · HydroSignal</title>
+<meta name="description" content="An interactive explorer: pick a river, pick a storm, and watch HydroSignal's streamflow model predict each day's flow against what the USGS gauge recorded — lower, and a day late. Built for the NEOSEF and BSEF science fairs; works fully offline.">
+<link rel="canonical" href="https://hydrosignal.org/demo.html">
+<style>
+  :root{
+    --bg:#e9f3f9; --bg-2:#d7e9f3; --surface:#ffffff; --surface-2:#f1f7fb;
+    --ink:#0c2436; --ink-2:#33566b; --muted:#5d7c8f; --line:#c2d9e7;
+    --teal:#0b6fa4; --teal-ink:#084a75; --teal-bright:#17a2d8; --river:#1b87b8;
+    --signal:#0a7ca8; --signal-bg:#e1f3fa; --radius:18px;
+    --shadow:0 12px 32px rgba(8,74,117,.13);
+    --pred:#032744;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#061824; --bg-2:#0a2133; --surface:#0d2a40; --surface-2:#11334d;
+      --ink:#e7f3fa; --ink-2:#b2cede; --muted:#7ea4ba; --line:#1e4258;
+      --teal:#38b6e8; --teal-ink:#8fd8f7; --teal-bright:#38b6e8; --river:#4fc3e8;
+      --signal:#45c8ee; --signal-bg:#0d2f42; --shadow:0 12px 32px rgba(0,0,0,.35);
+      --pred:#8fd8f7;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--teal-ink)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;z-index:30;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:40px;height:40px;display:grid;place-items:center;flex:none;background:transparent}
+  .brand b{font-family:"IBM Plex Serif",Georgia,serif;font-size:1.25rem;letter-spacing:-.02em;line-height:1}
+  .brand small{display:block;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+  .nav-links{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+  .nav-links a{color:var(--ink-2);text-decoration:none;font-size:.92rem;font-weight:500;padding:10px 12px;border-radius:999px}
+  .nav-links a:hover{background:var(--surface);color:var(--ink)}
+  .nav-links a[aria-current="page"]{background:var(--signal-bg);color:var(--teal-ink)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:12px 20px;font-weight:600;font-size:.95rem;text-decoration:none;border:1px solid transparent;cursor:pointer;min-height:48px}
+  .btn-primary{background:var(--teal-ink);color:#fff}
+  .nav-links a.btn-primary{color:#fff}
+  @media (prefers-color-scheme: dark){.nav-links a.btn-primary{color:#062638}}
+  @media (prefers-color-scheme: dark){.btn-primary{background:var(--teal);color:#062638}}
+  .btn-primary:hover{filter:brightness(1.08)}
+  .btn-small{padding:9px 16px;min-height:44px;font-size:.88rem}
+  @media(max-width:760px){.nav-links a:not(.btn){display:none}}
+  .page-head{padding:44px 0 8px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.72rem;letter-spacing:.13em;text-transform:uppercase;color:var(--teal-ink);background:var(--surface);border:1px solid var(--line);padding:7px 12px;border-radius:999px}
+  h1{font-family:"IBM Plex Serif",Georgia,serif;font-size:clamp(2.2rem,4.6vw,3.4rem);line-height:1.05;letter-spacing:-.025em;margin:18px 0 14px;font-weight:600}
+  .lede{font-size:1.1rem;color:var(--ink-2);max-width:44em;margin:0 0 10px}
+  .lede strong{color:var(--ink)}
+  .panel{max-width:940px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(22px,4vw,40px);margin:26px 0 30px}
+  .panel h2{font-family:"IBM Plex Serif",Georgia,serif;font-size:clamp(1.4rem,2.6vw,1.9rem);margin:0 0 4px;font-weight:600}
+  .panel p.body{color:var(--ink-2);margin:0}
+  .picker{margin:0 0 22px}
+  .picker-label{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.72rem;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  .chips{display:flex;gap:10px;flex-wrap:wrap}
+  .chip{appearance:none;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink-2);border-radius:999px;padding:12px 20px;font:inherit;font-weight:600;font-size:.98rem;cursor:pointer;min-height:52px;text-align:left}
+  .chip:hover{border-color:var(--teal)}
+  .chip[aria-pressed="true"]{background:var(--teal-ink);border-color:var(--teal-ink);color:#fff}
+  @media (prefers-color-scheme: dark){.chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#062638}}
+  .chip small{display:block;font-weight:500;font-size:.78rem;opacity:.75}
+  .station{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-ink);margin:0 0 6px}
+  .stormline{font-size:1.02rem;color:var(--ink-2);margin:0 0 16px}
+  .stormline strong{color:var(--ink)}
+  figure.chartfig{margin:0 0 8px}
+  svg.chart{width:100%;height:auto;display:block}
+  figcaption{font-size:.85rem;color:var(--muted);margin-top:6px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+  .ctl{appearance:none;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:10px 18px;font:inherit;font-weight:600;font-size:.92rem;cursor:pointer;min-height:48px}
+  .ctl:hover{border-color:var(--teal)}
+  .ctl[aria-pressed="true"]{background:var(--signal-bg);border-color:var(--teal);color:var(--teal-ink)}
+  .verdict{background:var(--signal-bg);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:18px 0 0}
+  .verdict p{margin:0;color:var(--ink-2);font-size:1.02rem}
+  .verdict p strong{color:var(--ink)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:22px 0 0}
+  .stat{border:1px solid var(--line);background:var(--surface-2);border-radius:14px;padding:14px 16px}
+  .stat .k{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+  .stat .v{font-size:1.35rem;font-weight:700;line-height:1.2;margin:0}
+  .stat .s{font-size:.85rem;color:var(--muted);margin:2px 0 0}
+  section.explain{max-width:940px;margin:0 0 30px}
+  section.explain h2{font-family:"IBM Plex Serif",Georgia,serif;font-size:clamp(1.5rem,3vw,2rem);margin:0 0 12px;font-weight:600}
+  section.explain p{color:var(--ink-2);margin:0 0 14px;max-width:44em}
+  section.explain p strong{color:var(--ink)}
+  .tablewrap{overflow-x:auto;margin:16px 0 6px}
+  table.metrics{border-collapse:collapse;width:100%;font-size:.93rem;min-width:560px}
+  table.metrics th{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:2px solid var(--line)}
+  table.metrics td{padding:9px 10px;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:top}
+  table.metrics td.n, table.metrics th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  table.metrics td strong{color:var(--ink)}
+  table.metrics tr.best td{background:var(--signal-bg)}
+  .tablenote{font-size:.85rem;color:var(--muted);margin:4px 0 0}
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:.9rem}
+  .foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html" aria-label="HydroSignal home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none"><path d="M12 2.9c0 0-5.9 6.7-5.9 10.6a5.9 5.9 0 1 0 11.8 0C17.9 9.6 12 2.9 12 2.9Z" style="fill:var(--teal)"/><circle cx="12" cy="15.7" r="1.1" fill="#fff"/><path d="M10.09 13.79a2.7 2.7 0 0 1 3.82 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M8.78 12.48a4.55 4.55 0 0 1 6.44 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+      </span>
+      <span><b>HydroSignal</b><small>River Research · Advocacy</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="index.html#reports">River Reports</a>
+      <a href="index.html#research">Research</a>
+      <a href="research.html">Research Report</a>
+      <a href="demo.html" aria-current="page">Demo</a>
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#arc">The Arc</a>
+      <a href="index.html#advocacy">Advocacy</a>
+      <a href="index.html#about">About</a>
+      <a href="volunteer.html">Volunteer</a>
+      <a href="newsletters.html">Newsletter</a>
+      <a class="btn btn-primary btn-small" href="index.html#subscribe">Get the reports</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="page-head">
+      <span class="eyebrow">Interactive Demo</span>
+      <h1>The models find the storm a day late</h1>
+      <p class="lede">Pick a river, pick a storm, and press play. The solid line is what the USGS gauge recorded; the dashed line is what the model predicted for each day, using only the flows of previous days — never the rain itself. Watch what happens on the day the river peaks: <strong>the prediction arrives lower, and a day late.</strong> That miss, measured honestly, is the finding.</p>
+      <p class="lede">The models predict each day's <strong>average</strong> flow (the daily mean). A storm's highest moment — its instantaneous peak — is always higher, and it is shown separately, labelled, in the storm's record below.</p>
+    </section>
+
+    <div class="panel">
+      <div class="picker">
+        <p class="picker-label" id="river-label">1 · Pick a river</p>
+        <div class="chips" role="group" aria-labelledby="river-label" id="river-chips"></div>
+      </div>
+      <div class="picker">
+        <p class="picker-label" id="storm-label">2 · Pick a storm</p>
+        <div class="chips" role="group" aria-labelledby="storm-label" id="storm-chips"></div>
+      </div>
+
+      <p class="station" id="station-line"></p>
+      <p class="stormline" id="storm-line"></p>
+
+      <figure class="chartfig">
+        <svg class="chart" id="chart" viewBox="0 0 780 380" role="img" font-family="'IBM Plex Sans',system-ui,sans-serif"></svg>
+        <figcaption id="chart-caption"></figcaption>
+      </figure>
+
+      <div class="controls">
+        <button class="ctl" id="play-btn" type="button">▶ Play the storm</button>
+        <button class="ctl" id="loop-btn" type="button" aria-pressed="false">↻ Loop all rivers &amp; storms</button>
+      </div>
+
+      <div class="verdict"><p id="verdict"></p></div>
+
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="panel">
+      <h2 id="metrics-title">Model record</h2>
+      <p class="station" id="metrics-station"></p>
+      <p class="body" id="metrics-intro"></p>
+      <div class="tablewrap">
+      <table class="metrics">
+        <thead><tr>
+          <th>Model</th>
+          <th class="n">RMSE (cfs)</th>
+          <th class="n">R²</th>
+          <th class="n">MAE (cfs)</th>
+        </tr></thead>
+        <tbody id="metrics-body"></tbody>
+      </table>
+      </div>
+      <p class="tablenote">Test record from the 2015–2025 study: each model trained on 3,192 days and tested on the following 798 days (chronological 80/20 split; the scaler was fit on the training days only). Lower RMSE and MAE are better; higher R² is better. The neural network was best at all three stations, so it is the prediction line in the explorer above. Full results for every storm are on the <a href="research.html">Research Report</a> page.</p>
+    </div>
+
+    <section class="explain">
+      <h2>Why a day late?</h2>
+      <p>Each model looks only at past flows — the flows of <strong>1, 7, 14, and 28 days ago</strong> — and never at rainfall or weather forecasts. It cannot see a storm coming. It recognises one only after high water has entered its inputs, which is why its best prediction for a storm typically arrives a day after the real peak, and why missing the peak day by roughly half is the expected behaviour of this design, not a malfunction. On the quiet days between storms, the same models track the gauge closely.</p>
+      <h2>Where the models come from</h2>
+      <p>The Cuyahoga model is <strong>Ananay Sharda's research model</strong>, from his study of streamflow prediction on the Cuyahoga River; its accuracy figures were independently re-verified in December 2026 by re-running the original analysis. The Tinker's Creek and Chagrin River models were <strong>built by HydroSignal in December 2026 on the same architecture</strong> — the same lag inputs, the same three model types, the same test method. All three were trained and tested on 2015–2025 data, so these November–December 2026 storms are a genuine out-of-sample test: none of this weather was in the training data.</p>
+      <h2>One honest gap</h2>
+      <p>During Storm 3, the Chagrin River gauge at Willoughby <strong>stopped reporting on December 7</strong>, before that day's average flow could be computed. That storm therefore has no daily-average score for the Chagrin — only its highest moment, 2,880 cfs, recorded that morning before the outage. The explorer shows the gap rather than filling it in. Recent USGS daily values are provisional and can be revised; if a number here changes, this page will be updated to match.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-4px;margin-right:5px"><path d="M12 2.9c0 0-5.9 6.7-5.9 10.6a5.9 5.9 0 1 0 11.8 0C17.9 9.6 12 2.9 12 2.9Z" style="fill:var(--teal)"/><circle cx="12" cy="15.7" r="1.1" fill="#fff"/><path d="M10.09 13.79a2.7 2.7 0 0 1 3.82 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M8.78 12.48a4.55 4.55 0 0 1 6.44 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><b style="color:var(--ink);font-family:'IBM Plex Serif',Georgia,serif">HydroSignal</b> · hydrosignal.org · River research, translated — and the advocacy that follows
+    </div>
+    <div>
+      <a href="index.html#reports">River Reports</a> · <a href="research.html">Research Report</a> · <a href="demo.html">Demo</a> · <a href="index.html#how">How it works</a> · <a href="index.html#about">About</a> · <a href="newsletters.html">Newsletter</a> · <a href="index.html#subscribe">Get the reports</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* All figures below are the verified December 2026 runs, identical to the
+   Research Report page (research.html): daily series from that page's charts,
+   peak tables from its tables, metrics from the model runs' metrics files. */
+const DATES = ["Nov 24","Nov 25","Nov 26","Nov 27","Nov 28","Nov 29","Nov 30","Dec 1","Dec 2","Dec 3","Dec 4","Dec 5","Dec 6","Dec 7","Dec 8"];
+const RIVERS = {
+  cuyahoga: {
+    label: "Cuyahoga River",
+    name: "Cuyahoga River at Independence",
+    station: "USGS gauge 04208000 · Main stem",
+    origin: "Ananay Sharda's research model — the best of the three model types tested at this station was the neural network.",
+    obs:  [311,297,942,2840,1880,1250,2130,1550,1150,965,865,926,955,2420,null],
+    pred: [426,416,422,911,2301,1586,1123,1757,1333,1093,1015,911,923,989,2030],
+    metrics: [
+      ["Linear Regression", 631.24, 0.6318, 318.67],
+      ["Random Forest", 654.13, 0.6046, 338.34],
+      ["Neural Network", 624.67, 0.6394, 313.02]
+    ],
+    storms: {
+      1: {win:[1,5], peak:3, rain:"1.19–1.35 in of rain across the basin's gauges", inst:3540, instWhen:"Nov 27, 1:30 AM", best:{v:2301, i:4}},
+      2: {win:[4,8], peak:6, rain:"0.37–0.49 in of rain across the basin's gauges", inst:2810, instWhen:"Nov 30, 10:45 AM", best:{v:1757, i:7}},
+      3: {win:[11,14], peak:13, rain:"0.64–0.91 in of rain across the basin's gauges", inst:3220, instWhen:"Dec 7, 6:15 AM", best:{v:2030, i:14, forecast:true}}
+    }
+  },
+  tinkers: {
+    label: "Tinker's Creek",
+    name: "Tinker's Creek at Bedford",
+    station: "USGS gauge 04207200 · The Cuyahoga's largest tributary",
+    origin: "Built by HydroSignal in December 2026 on the same architecture as the Cuyahoga study — the neural network was best of the three model types tested.",
+    obs:  [38.9,36.4,332,533,412,197,370,229,128,91.6,81.1,101,202,464,null],
+    pred: [60.63,55.79,59.18,284.52,419.75,337.61,197.2,304.92,214.29,155.67,116.7,106.67,123.58,199.31,null],
+    metrics: [
+      ["Linear Regression", 122.61, 0.5702, 66.33],
+      ["Random Forest", 129.74, 0.5187, 67.29],
+      ["Neural Network", 121.71, 0.5765, 65.14]
+    ],
+    storms: {
+      1: {win:[1,5], peak:3, rain:"1.22 in of rain at the basin's gauge", inst:1220, instWhen:"Nov 26, 6:15 PM", best:{v:420, i:4}},
+      2: {win:[4,8], peak:6, rain:"0.39 in of rain at the basin's gauge", inst:606, instWhen:"Nov 30, 7:00 AM", best:{v:338, i:5}},
+      3: {win:[11,13], peak:13, rain:"0.93 in of rain at the basin's gauge", inst:804, instWhen:"Dec 7, 3:45 AM", best:{v:199, i:13}}
+    }
+  },
+  chagrin: {
+    label: "Chagrin River",
+    name: "Chagrin River at Willoughby",
+    station: "USGS gauge 04209000 · A colder, high-quality contrast basin",
+    origin: "Built by HydroSignal in December 2026 on the same architecture as the Cuyahoga study — the neural network was best of the three model types tested.",
+    obs:  [96.8,78.5,708,2080,1300,612,1260,683,401,297,240,250,313,null,null],
+    pred: [148.12,136.67,117.33,716.87,1318.37,1067,678.04,1007.3,686.85,484.82,363.09,302.07,317.44,null,null],
+    metrics: [
+      ["Linear Regression", 500.43, 0.3442, 249.00],
+      ["Random Forest", 484.82, 0.3844, 241.34],
+      ["Neural Network", 476.83, 0.4046, 228.78]
+    ],
+    storms: {
+      1: {win:[1,5], peak:3, rain:"1.40–1.42 in of rain across the basin's gauges", inst:3680, instWhen:"Nov 26, 10:45 PM", best:{v:1318, i:4}},
+      2: {win:[4,8], peak:6, rain:"0.48–0.68 in of rain across the basin's gauges", inst:1890, instWhen:"Nov 30, 11:30 AM", best:{v:1067, i:5}},
+      3: {win:[10,13], peak:null, offline:true, rain:"0.61–0.78 in of rain across the basin's gauges", inst:2880, instWhen:"Dec 7, 7:45 AM", lastDay:{obs:313, pred:317, i:12}}
+    }
+  }
+};
+const STORMS = {
+  1: {label: "Storm 1", when: "Nov 26, 2026"},
+  2: {label: "Storm 2", when: "Nov 29–30, 2026"},
+  3: {label: "Storm 3", when: "Dec 6–7, 2026"}
+};
+const fmt = n => Math.round(n).toLocaleString("en-US");
+let riverKey = "cuyahoga", stormKey = 1;
+let playTimer = null, loopTimer = null;
+
+function niceCeil(v){
+  const steps = [50,100,200,250,500,1000,1500,2000,2500,3000,4000,5000];
+  for (const s of steps) if (v <= s) return s;
+  return Math.ceil(v/1000)*1000;
+}
+function pts(arr, idxs, X, Y){
+  return idxs.filter(i => arr[i] != null).map(i => X(i)+","+Y(arr[i])).join(" ");
+}
+function render(step){
+  const R = RIVERS[riverKey], S = R.storms[stormKey];
+  const idxs = [];
+  for (let i = S.win[0]; i <= S.win[1]; i++) idxs.push(i);
+  const shown = idxs.slice(0, step);
+  let maxV = 0;
+  idxs.forEach(i => { if (R.obs[i] != null) maxV = Math.max(maxV, R.obs[i]); if (R.pred[i] != null) maxV = Math.max(maxV, R.pred[i]); });
+  const yMax = niceCeil(maxV * 1.12);
+  const L = 58, Rt = 766, T = 40, B = 318;
+  const X = i => L + (i - S.win[0]) * (Rt - L) / (idxs.length - 1);
+  const Y = v => B - (v / yMax) * (B - T);
+  let g = "";
+  g += '<g font-size="12" fill="var(--ink-2)"><line x1="58" y1="16" x2="88" y2="16" stroke="#0B6FA4" stroke-width="3"/><text x="96" y="20">Gauge — daily average flow</text><line x1="326" y1="16" x2="356" y2="16" stroke="var(--pred)" stroke-width="3" stroke-dasharray="7 5"/><text x="364" y="20">Model — predicted daily average</text></g>';
+  const ticks = 5;
+  for (let t = 0; t <= ticks; t++){
+    const v = yMax * t / ticks, y = Y(v);
+    g += '<line x1="'+L+'" y1="'+y+'" x2="'+Rt+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>';
+    g += '<text x="50" y="'+(y+4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+fmt(v)+'</text>';
+  }
+  g += '<text x="16" y="179" font-size="12" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 16 179)">Flow (cfs)</text>';
+  idxs.forEach(i => {
+    g += '<text x="'+X(i)+'" y="338" font-size="11" fill="var(--muted)" text-anchor="middle">'+DATES[i]+'</text>';
+  });
+  g += '<text x="412" y="362" font-size="11" fill="var(--muted)" text-anchor="middle">Date (2026)</text>';
+  if (S.offline){
+    const x = X(13);
+    g += '<line x1="'+x+'" y1="'+T+'" x2="'+x+'" y2="'+B+'" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 4"/>';
+    g += '<text x="'+(x-6)+'" y="'+(T+16)+'" font-size="11.5" fill="var(--muted)" text-anchor="end">Dec 7 — gauge offline</text>';
+  }
+  const obsShown = shown.filter(i => R.obs[i] != null), predShown = shown.filter(i => R.pred[i] != null);
+  if (predShown.length > 1) g += '<polyline points="'+pts(R.pred, predShown, X, Y)+'" fill="none" stroke="var(--pred)" stroke-width="2.5" stroke-dasharray="7 5" stroke-linejoin="round"/>';
+  if (obsShown.length > 1) g += '<polyline points="'+pts(R.obs, obsShown, X, Y)+'" fill="none" stroke="#0B6FA4" stroke-width="2.5" stroke-linejoin="round"/>';
+  shown.forEach(i => {
+    if (R.obs[i] != null) g += '<circle cx="'+X(i)+'" cy="'+Y(R.obs[i])+'" r="3.5" fill="#0B6FA4"/>';
+    if (R.pred[i] != null){
+      const isFc = S.best && S.best.forecast && i === S.best.i;
+      g += isFc
+        ? '<circle cx="'+X(i)+'" cy="'+Y(R.pred[i])+'" r="5" fill="var(--surface)" stroke="var(--pred)" stroke-width="2.5"/>'
+        : '<circle cx="'+X(i)+'" cy="'+Y(R.pred[i])+'" r="3" fill="var(--pred)"/>';
+    }
+  });
+  if (step >= idxs.length){
+    if (S.peak != null && R.obs[S.peak] != null){
+      g += '<circle cx="'+X(S.peak)+'" cy="'+Y(R.obs[S.peak])+'" r="7" fill="none" stroke="#0B6FA4" stroke-width="2"/>';
+      g += '<text x="'+X(S.peak)+'" y="'+(Y(R.obs[S.peak])-26)+'" font-size="12" font-weight="600" fill="var(--ink)" text-anchor="middle">Peak day</text>';
+      g += '<text x="'+X(S.peak)+'" y="'+(Y(R.obs[S.peak])-12)+'" font-size="11" fill="var(--muted)" text-anchor="middle">'+DATES[S.peak]+' · '+fmt(R.obs[S.peak])+' cfs</text>';
+      g += '<text x="'+X(S.peak)+'" y="'+(Y(R.pred[S.peak])+22)+'" font-size="11" fill="var(--ink-2)" text-anchor="middle">model: '+fmt(R.pred[S.peak])+' cfs</text>';
+    }
+    if (S.best && !S.offline && S.best.i !== S.peak){
+      const bi = S.best.i;
+      const anchor = bi > idxs[Math.floor(idxs.length/2)] ? "end" : "middle";
+      g += '<text x="'+X(bi)+'" y="'+(Y(R.pred[bi])-12)+'" font-size="11" fill="var(--ink-2)" text-anchor="'+anchor+'">model\u2019s highest: '+fmt(S.best.v)+' cfs'+(S.best.forecast ? ' (forecast)' : '')+'</text>';
+    }
+    if (S.offline){
+      g += '<text x="'+X(12)+'" y="'+(Y(R.obs[12])-14)+'" font-size="11" fill="var(--ink-2)" text-anchor="middle">Dec 6 — last full day: gauge '+fmt(R.obs[12])+' cfs · model '+fmt(R.pred[12])+' cfs</text>';
+    }
+  }
+  const svg = document.getElementById("chart");
+  svg.innerHTML = g;
+  svg.setAttribute("aria-label", "Line chart, " + R.name + ", " + STORMS[stormKey].label + " (" + STORMS[stormKey].when + "). " + document.getElementById("verdict").textContent);
+}
+function statCard(k, v, s){
+  return '<div class="stat"><p class="k">'+k+'</p><p class="v">'+v+'</p>'+(s ? '<p class="s">'+s+'</p>' : '')+'</div>';
+}
+function update(){
+  const R = RIVERS[riverKey], S = R.storms[stormKey];
+  document.querySelectorAll("#river-chips .chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === riverKey ? "true" : "false"));
+  document.querySelectorAll("#storm-chips .chip").forEach(b => b.setAttribute("aria-pressed", +b.dataset.k === stormKey ? "true" : "false"));
+  document.getElementById("station-line").textContent = R.station;
+  document.getElementById("storm-line").innerHTML = "<strong>" + STORMS[stormKey].label + " — " + STORMS[stormKey].when + ".</strong> " + S.rain + ". Highest moment of the storm: " + fmt(S.inst) + " cfs (" + S.instWhen + ").";
+  document.getElementById("chart-caption").textContent = "Observed vs. predicted daily average flow around " + STORMS[stormKey].label + ". All values in cubic feet per second (cfs).";
+  const stats = document.getElementById("stats");
+  const verdict = document.getElementById("verdict");
+  if (S.offline){
+    verdict.innerHTML = "<strong>This storm can't be scored on daily averages.</strong> The Willoughby gauge stopped reporting on Dec 7, before that day's average could be computed. On Dec 6, the last full day, the gauge averaged " + fmt(S.lastDay.obs) + " cfs and the model predicted " + fmt(S.lastDay.pred) + " cfs. The storm's highest moment — " + fmt(S.inst) + " cfs, recorded on " + S.instWhen + " before the outage — stands on its own.";
+    stats.innerHTML =
+      statCard("Gauge, Dec 6 (daily average)", fmt(S.lastDay.obs) + " cfs", "Last full day before the outage") +
+      statCard("Model, Dec 6 (daily average)", fmt(S.lastDay.pred) + " cfs", "Predicted for the same day") +
+      statCard("Highest moment (instantaneous)", fmt(S.inst) + " cfs", S.instWhen + " · before the gauge went offline") +
+      statCard("Peak-day daily average", "—", "Not available — gauge offline Dec 7");
+  } else {
+    const o = R.obs[S.peak], p = R.pred[S.peak];
+    const low = Math.round((1 - p / o) * 100);
+    const b = S.best, rel = b.i > S.peak ? "a day late" : (b.i < S.peak ? "a day before the peak" : "on the peak day itself");
+    const bPct = Math.round(Math.abs(1 - b.v / o) * 100);
+    let v = "<strong>On the peak day (" + DATES[S.peak] + "), the model predicted " + fmt(p) + " cfs — " + low + "% below the gauge's " + fmt(o) + " cfs.</strong> ";
+    if (b.i > S.peak) v += "Its highest prediction in this window, " + fmt(b.v) + " cfs, arrived " + rel + ", on " + DATES[b.i] + (b.forecast ? " — as a forecast, made before that day's gauge average was published" : "") + ", once the high water had entered its inputs: within " + bPct + "% of the real peak-day average.";
+    else if (b.i < S.peak) v += "Its highest prediction in this window, " + fmt(b.v) + " cfs, came " + rel + ", on " + DATES[b.i] + " — and was still " + bPct + "% below the peak-day average.";
+    else v += "The model never caught up inside this window: its highest prediction was the peak day itself. The rise was simply faster than a past-flows-only model can follow.";
+    verdict.innerHTML = v;
+    stats.innerHTML =
+      statCard("Model predicted, peak day", fmt(p) + " cfs", DATES[S.peak] + " · daily average") +
+      statCard("Gauge measured, peak day", fmt(o) + " cfs", DATES[S.peak] + " · daily average") +
+      statCard("Peak-day miss", low + "% low", "Predicted vs. measured, daily averages") +
+      statCard("Model's best in window", fmt(b.v) + " cfs", DATES[b.i] + (b.forecast ? " · forecast" : "") + " · " + rel) +
+      statCard("Highest moment (instantaneous)", fmt(S.inst) + " cfs", S.instWhen + " · not a daily average");
+  }
+  document.getElementById("metrics-title").textContent = "Model record — " + R.label;
+  document.getElementById("metrics-station").textContent = R.station;
+  document.getElementById("metrics-intro").textContent = R.origin;
+  document.getElementById("metrics-body").innerHTML = R.metrics.map(m =>
+    '<tr' + (m[0] === "Neural Network" ? ' class="best"' : '') + '><td><strong>' + m[0] + '</strong></td><td class="n">' + m[1].toFixed(2) + '</td><td class="n">' + m[2].toFixed(4) + '</td><td class="n">' + m[3].toFixed(2) + '</td></tr>'
+  ).join("");
+  render(Infinity);
+}
+function play(){
+  stopPlay();
+  const S = RIVERS[riverKey].storms[stormKey];
+  const n = S.win[1] - S.win[0] + 1;
+  let step = 0;
+  render(0);
+  playTimer = setInterval(() => {
+    step++;
+    render(step);
+    if (step >= n) stopPlay();
+  }, 550);
+}
+function stopPlay(){ if (playTimer){ clearInterval(playTimer); playTimer = null; } }
+function buildChips(){
+  const rc = document.getElementById("river-chips");
+  rc.innerHTML = Object.keys(RIVERS).map(k =>
+    '<button class="chip" type="button" data-k="' + k + '" aria-pressed="false">' + RIVERS[k].label + '<small>' + RIVERS[k].name.split(" at ")[1] + ' · gauge ' + RIVERS[k].station.match(/0420\d{4}/)[0] + '</small></button>'
+  ).join("");
+  rc.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { riverKey = b.dataset.k; stopPlay(); update(); }));
+  const sc = document.getElementById("storm-chips");
+  sc.innerHTML = Object.keys(STORMS).map(k =>
+    '<button class="chip" type="button" data-k="' + k + '" aria-pressed="false">' + STORMS[k].label + '<small>' + STORMS[k].when + '</small></button>'
+  ).join("");
+  sc.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { stormKey = +b.dataset.k; stopPlay(); update(); }));
+}
+document.getElementById("play-btn").addEventListener("click", play);
+const loopBtn = document.getElementById("loop-btn");
+loopBtn.addEventListener("click", () => {
+  if (loopTimer){
+    clearInterval(loopTimer); loopTimer = null;
+    loopBtn.setAttribute("aria-pressed", "false"); loopBtn.textContent = "↻ Loop all rivers & storms";
+    return;
+  }
+  loopBtn.setAttribute("aria-pressed", "true"); loopBtn.textContent = "■ Stop the loop";
+  const combos = [];
+  Object.keys(RIVERS).forEach(r => Object.keys(STORMS).forEach(s => combos.push([r, +s])));
+  let idx = combos.findIndex(c => c[0] === riverKey && c[1] === stormKey);
+  const advance = () => {
+    idx = (idx + 1) % combos.length;
+    riverKey = combos[idx][0]; stormKey = combos[idx][1];
+    update(); play();
+  };
+  play();
+  loopTimer = setInterval(advance, 7000);
+});
+buildChips();
+update();
+</script>
+</body>
+</html>
